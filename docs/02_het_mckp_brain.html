@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第 5 层大脑神经网络结构图（HetMCKP-SafeRL · 方案 A 双头设计）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-4 min-w-0">
+
+    <!-- Header -->
+    <div class="border-b border-[var(--border)] pb-3 space-y-1">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight">第 5 层大脑神经网络结构图（异构多选背包 + 在线方案 A 双输出头）</h1>
+      <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+        只读底座最原始的 <span class="font-mono text-[var(--foreground)]">SimObservation</span>（零先验、零雅可比、零规则提示），经编码 → 异构分头 → 统一 <span class="font-mono text-[var(--foreground)]">[N, 5]</span> 可微多选背包 → 差分编译为有序 <span class="font-mono text-[var(--foreground)]">list[TaskCommand]</span>。
+      </p>
+    </div>
+
+    <!-- STAGE 1: Input Encoding & Set-Transformer Backbone -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">阶段 1</span>
+          <h2 class="text-sm sm:text-base font-bold">纯原始观测编码与跨任务交互骨干（Set-Transformer）</h2>
+        </div>
+        <span class="text-xs font-mono text-[var(--muted-foreground)]">输出：全局向量 h_global [128] + 每任务向量 h_i [N, 128]</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs items-stretch">
+        <!-- Left: Global + Self-Memory -->
+        <div class="md:col-span-5 rounded-lg border border-[var(--warning)] bg-[var(--background)] p-3 space-y-1.5">
+          <div class="font-bold text-[var(--warning)]">A. 全局电网 + 大脑自带 8 拍记忆</div>
+          <div class="text-[var(--muted-foreground)]">• 底座原始量：<span class="font-mono text-[var(--foreground)]">t_now, P_pod, V_min, V_max, P_cap, C_dr, |F_gpu|</span></div>
+          <div class="text-[var(--muted-foreground)]">• 大脑内部缓存最近 8 拍 <span class="font-mono">(P_pod, V_min, V_max)</span>（不向底座要）</div>
+          <div class="pt-1 font-mono text-[var(--foreground)]">→ 1D-Conv / GRU + MLP → <strong>h_global [128]</strong></div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="md:col-span-1 flex items-center justify-center font-mono text-base font-bold text-[var(--muted-foreground)]">
+          ＋
+        </div>
+
+        <!-- Right: Variable-length Task Tokens -->
+        <div class="md:col-span-6 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+          <div class="font-bold">B. 变长在场任务编码（<span class="font-mono">N</span> = 在线 3 个 + 在场离线 + 在场训练）</div>
+          <div class="text-[var(--muted-foreground)]">• 每任务原始量：<span class="font-mono text-[var(--foreground)]">类型, 优先级, t_arr, n_req, g_req, status, 占卡数, b, r</span></div>
+          <div class="text-[var(--muted-foreground)]">• 仅在线额外拼入原始网关监控：<span class="font-mono">ready/load/drain, queued, active, oldest_wait, p95</span></div>
+          <div class="pt-1 font-mono text-[var(--foreground)]">→ 拼接 <span class="text-[var(--warning)]">h_global</span> → <strong>2 层 Set-Transformer 自注意力</strong> → <strong>h_i [N, 128]</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Down Arrow -->
+    <div class="text-center text-xs font-mono text-[var(--muted-foreground)]">
+      ↓ 按任务类型 <span class="text-[var(--foreground)] font-semibold">task.kind</span> 与全局向量分别送入对应输出头（同一骨干，不同动作头）
+    </div>
+
+    <!-- STAGE 2: Heterogeneous Output Heads (Highlighting Plan A Dual Heads!) -->
+    <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">阶段 2</span>
+          <h2 class="text-sm sm:text-base font-bold">异构分类型输出头（重点看蓝色框：在线服务「方案 A 双输出头」）</h2>
+        </div>
+        <span class="text-xs font-mono text-[var(--primary)] font-semibold">RL 掌握 100% 全部旋钮（不锁死在线 Batch）</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs">
+
+        <!-- Online Dual-Head Card (HIGHLIGHTED, wider!) -->
+        <div class="lg:col-span-5 rounded-xl border-2 border-[var(--chart-1)] bg-[var(--background)] p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-[var(--chart-1)]">在线服务头（kind == "online"，3 个模型）</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--chart-1)] text-[var(--primary-foreground)]">方案 A 双头</span>
+          </div>
+          <div class="text-[var(--muted-foreground)]">
+            输入每个在线服务的上下文向量 <span class="font-mono text-[var(--foreground)] font-semibold">h_i [128]</span>，一分为二：
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- Head 1: Batch 4-way -->
+            <div class="rounded-lg border border-[var(--chart-1)] bg-[var(--card)] p-2.5 space-y-1">
+              <div class="font-bold text-[var(--chart-1)]">输出头 ① · Batch 4 选 1</div>
+              <div class="font-mono text-[11px]">Linear(128 → 4) → Softmax</div>
+              <div class="text-[var(--muted-foreground)]">直接输出 4 档概率：</div>
+              <div class="font-mono text-[11px] bg-[var(--background)] rounded px-1.5 py-1 border border-[var(--border)]">
+                [b=8, b=32, b=64, b=128]
+              </div>
+              <div class="text-[11px] text-[var(--chart-1)] font-medium pt-0.5">
+                ★ 不增减卡数 → 不进 128 卡背包！直接选出 <strong>b_i*</strong>（并把该 b* 对应功耗送进背包）
+              </div>
+            </div>
+
+            <!-- Head 2: Replica 5-way -->
+            <div class="rounded-lg border border-[var(--chart-1)] bg-[var(--card)] p-2.5 space-y-1">
+              <div class="font-bold text-[var(--chart-1)]">输出头 ② · 副本 5 选 1</div>
+              <div class="font-mono text-[11px]">Linear(128 → 5) → 打分 v_i</div>
+              <div class="text-[var(--muted-foreground)]">相对当前副本数 r 的 5 档：</div>
+              <div class="font-mono text-[11px] bg-[var(--background)] rounded px-1.5 py-1 border border-[var(--border)]">
+                [r-2, r-1, r, r+1, r+2]
+              </div>
+              <div class="text-[11px] text-[var(--foreground)] font-medium pt-0.5">
+                ★ 增减副本要占卡 → 屏蔽 &lt;1 副本后，<strong>送入下方多选背包</strong>！
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Offline 5-way Card -->
+        <div class="lg:col-span-3 rounded-xl border border-[var(--chart-2)] bg-[var(--background)] p-3 space-y-2 flex flex-col justify-between">
+          <div class="space-y-1.5">
+            <div class="font-bold text-sm text-[var(--chart-2)]">离线推理头（offline）</div>
+            <div class="font-mono text-[11px]">h_i [128] → Linear(128 → 5)</div>
+            <div class="text-[var(--muted-foreground)]">5 个互斥运行档位全合法：</div>
+            <div class="font-mono text-[11px] bg-[var(--card)] rounded px-2 py-1.5 border border-[var(--border)] leading-relaxed">
+              m=0: 停 (0 卡)<br/>
+              m=1..4: b=8 / 32 / 64 / 128<br/>
+              (均占 g_req 张卡)
+            </div>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] font-mono text-[11px] text-[var(--chart-2)] font-semibold">
+            → 5 维打分 v_i 送入多选背包
+          </div>
+        </div>
+
+        <!-- Training 2-way Card -->
+        <div class="lg:col-span-2 rounded-xl border border-[var(--chart-3)] bg-[var(--background)] p-3 space-y-2 flex flex-col justify-between">
+          <div class="space-y-1.5">
+            <div class="font-bold text-sm text-[var(--chart-3)]">训练头（training）</div>
+            <div class="font-mono text-[11px]">h_i [128] → Linear(128 → 2)</div>
+            <div class="text-[var(--muted-foreground)]">仅 2 档（后 3 档掩码置 −∞）：</div>
+            <div class="font-mono text-[11px] bg-[var(--card)] rounded px-2 py-1.5 border border-[var(--border)] leading-relaxed">
+              m=0: 停 (0 卡)<br/>
+              m=1: 跑 (4·n_req 卡)<br/>
+              m=2..4: 屏蔽
+            </div>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] font-mono text-[11px] text-[var(--chart-3)] font-semibold">
+            → 补齐 5 维送入背包
+          </div>
+        </div>
+
+        <!-- Global Power Budget + Self-Learned Power Head -->
+        <div class="lg:col-span-2 rounded-xl border border-[var(--warning)] bg-[var(--background)] p-3 space-y-2 flex flex-col justify-between">
+          <div class="space-y-1.5">
+            <div class="font-bold text-sm text-[var(--warning)]">全局功率预算头</div>
+            <div class="font-mono text-[11px]">h_global → MLP → 标量</div>
+            <div class="font-mono text-[11px] bg-[var(--card)] rounded px-2 py-1 border border-[var(--border)]">
+              P_budget ∈ [15.4, 120] kW
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">
+              另附极简自监督 <span class="font-mono text-[var(--foreground)]">PowerNet</span>，从历史实测 <span class="font-mono">P_pod</span> 自己拟合每档功耗 <span class="font-mono">p̂[i,m]</span>（绝不查底座表）
+            </div>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] font-mono text-[11px] text-[var(--warning)] font-semibold">
+            → 约束背包总功率上限
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Split Arrows from Stage 2 to Stage 3 & Stage 4 -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-center text-xs font-mono">
+      <div class="sm:col-span-3 text-[var(--chart-1)] font-semibold">
+        ↓ 在线头 ① 选出的 b_i*（直通阶段 4，顺带把 p̂(b_i*) 传给背包）
+      </div>
+      <div class="sm:col-span-9 text-[var(--foreground)] font-semibold">
+        ↓ 在线头 ② + 离线头 + 训练头 汇总成统一 [N, 5] 矩阵 + P_budget 进入多选背包
+      </div>
+    </div>
+
+    <!-- STAGE 3: Unified [N, 5] Differentiable Multiple-Choice Knapsack -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+
+      <!-- Left bypass lane: Online Batch Head 1 -->
+      <div class="lg:col-span-3 bg-[var(--card)] border border-dashed border-[var(--chart-1)] rounded-xl p-3.5 flex flex-col justify-center space-y-1.5 text-xs">
+        <div class="font-bold text-[var(--chart-1)]">在线 Batch 旁路（头 ①）</div>
+        <div class="text-[var(--muted-foreground)]">
+          3 个在线服务各已选定目标批大小：
+        </div>
+        <div class="font-mono bg-[var(--background)] border border-[var(--border)] rounded p-2 text-[11px]">
+          b*_8b ∈ {8,32,64,128}<br/>
+          b*_32b ∈ {8,32,64,128}<br/>
+          b*_70b ∈ {8,32,64,128}
+        </div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">
+          不占卡，直接绕过 128 卡背包去阶段 4 翻译成 <span class="font-mono text-[var(--foreground)]">set_batch</span>！
+        </div>
+      </div>
+
+      <!-- Right main box: Unified Het-MCKP -->
+      <div class="lg:col-span-9 bg-[var(--card)] border-2 border-[var(--success)] rounded-xl p-4 space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--success)] text-[var(--primary-foreground)]">阶段 3</span>
+            <h2 class="text-sm sm:text-base font-bold">统一异构可微多选背包层（Het-MCKP，形状固定 <span class="font-mono">[N, 5]</span>）</h2>
+          </div>
+          <span class="text-xs font-mono text-[var(--success)] font-semibold">精确隐函数梯度 (IFT) 端到端反传</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1">
+            <div class="font-bold">1. 联合约束（两道硬边界）</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">
+              • 每任务恰好单选：Σ_m y[i,m] = 1<br/>
+              • 总 GPU 不超限：Σ g[i,m]·y[i,m] ≤ 128<br/>
+              • 总功率不超限：Σ p̂[i,m]·y[i,m] ≤ P_budget
+            </div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1">
+            <div class="font-bold">2. 闭式带掩码 Softmax 解</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">
+              求对偶价格 (μ_gpu, μ_pow) ≥ 0<br/>
+              y*[i,m] ∝ exp((v[i,m] − μ_gpu·g − μ_pow·p̂) / τ)<br/>
+              (非法档位强制 y*[i,m] = 0)
+            </div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1">
+            <div class="font-bold">3. 离散选档落地</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">
+              对每个任务 i 敲定唯一目标档位：<br/>
+              <span class="text-[var(--foreground)] font-semibold">m_i* = argmax_m y*[i,m]</span><br/>
+              (训练探索期按 y*[i,:] 采样)
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Down Arrow -->
+    <div class="text-center text-xs font-mono text-[var(--muted-foreground)]">
+      ↓ 合并「在线头 ① 选出的 b_i*」与「多选背包选出的各任务目标档位 m_i*」
+    </div>
+
+    <!-- STAGE 4: Command Compiler -> Ordered TaskCommand List -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">阶段 4</span>
+          <h2 class="text-sm sm:text-base font-bold">状态差分指令编译器 → 输出有序 <span class="font-mono">list[TaskCommand]</span> 给第 4 层傻瓜底座</h2>
+        </div>
+        <span class="text-xs font-mono text-[var(--muted-foreground)]">目标 == 当前现状的任务不发指令</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <div class="rounded-lg border border-[var(--chart-1)] bg-[var(--background)] p-2.5 space-y-1">
+          <div class="font-bold text-[var(--chart-1)]">在线示例（online:llama8b）</div>
+          <div class="text-[var(--muted-foreground)]">现状：<span class="font-mono">r=5, b=128</span></div>
+          <div class="text-[var(--muted-foreground)]">头 ② 背包选 <span class="font-mono">r*=4</span>；头 ① 选 <span class="font-mono">b*=32</span></div>
+          <div class="font-mono text-[11px] text-[var(--foreground)] pt-1">
+            → scale_replicas("online:llama8b", 4)<br/>
+            → set_batch("online:llama8b", 32)
+          </div>
+        </div>
+        <div class="rounded-lg border border-[var(--chart-2)] bg-[var(--background)] p-2.5 space-y-1">
+          <div class="font-bold text-[var(--chart-2)]">离线示例（off_B）</div>
+          <div class="text-[var(--muted-foreground)]">现状：<span class="font-mono">running, b=128</span></div>
+          <div class="text-[var(--muted-foreground)]">背包选 <span class="font-mono">m*=2 (b=32)</span>（若选 <span class="font-mono">m*=0</span> 则 pause）</div>
+          <div class="font-mono text-[11px] text-[var(--foreground)] pt-1">
+            → set_batch("off_B", 32)
+          </div>
+        </div>
+        <div class="rounded-lg border border-[var(--chart-3)] bg-[var(--background)] p-2.5 space-y-1">
+          <div class="font-bold text-[var(--chart-3)]">训练示例（train_A）</div>
+          <div class="text-[var(--muted-foreground)]">现状：<span class="font-mono">running (32 卡)</span></div>
+          <div class="text-[var(--muted-foreground)]">背包选 <span class="font-mono">m*=0 (停)</span>（若排队选 <span class="font-mono">m*=1</span> 则 start）</div>
+          <div class="font-mono text-[11px] text-[var(--foreground)] pt-1">
+            → pause("train_A")
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 font-mono text-[11px] flex flex-wrap items-center justify-between gap-2">
+        <span class="font-bold text-[var(--foreground)]">最终发给底座的有序列表：</span>
+        <span class="text-[var(--chart-1)]">[scale_replicas(8b, 4),</span>
+        <span class="text-[var(--chart-3)]">pause(train_A),</span>
+        <span class="text-[var(--chart-1)]">set_batch(8b, 32),</span>
+        <span class="text-[var(--chart-2)]">set_batch(off_B, 32)]</span>
+        <span class="text-[var(--muted-foreground)]">（先释放/缩容 → 再切批 → 最后启动/扩容）</span>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.npy
+*.parquet
+*.pt
+!checkpoints/het_mckp_best.pt
+*.ckpt
+.DS_Store
+_tmp*/
+_verify*/

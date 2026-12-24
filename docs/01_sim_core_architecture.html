@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>算电协同纯物理仿真底座与可插拔大脑：五层总框架设计图</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-5 min-w-0">
+
+    <!-- Header -->
+    <div class="border-b border-[var(--border)] pb-3 space-y-1">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight">算电协同纯物理仿真底座与可插拔大脑：五层总框架设计图（终版）</h1>
+      <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+        三条核心架构铁律：① 第 5 层大脑完全插件化，全权掌控决策与命令顺序；第 4 层纯傻瓜按序执行、绝不重排、绝不返回人工违规提示；② 仅第 4 层持有 <span class="font-mono text-[var(--foreground)]">SharedPool</span>，三子引擎零通信；③ 步末两阶段栏栅统一还卡（引擎推进顺序无关）。
+      </p>
+    </div>
+
+    <!-- Main 5-Layer Architecture Stack -->
+    <div class="space-y-2.5">
+
+      <!-- LAYER 5: Pluggable Brain Layer -->
+      <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">第 5 层</span>
+            <h2 class="text-sm sm:text-base font-bold">可插拔决策大脑层（任意插件：序列 RL / 事件触发 LLM Agent / SafeRL / 启发式）</h2>
+          </div>
+          <span class="text-xs font-mono text-[var(--primary)] font-semibold">100% 决策权与命令排序权（与物理底座完全解耦）</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+            <div class="font-bold">1. 只看真实物理观测</div>
+            <div class="text-[var(--muted-foreground)] mt-1">只读严格因果 <span class="font-mono">SimObservation</span>：已到达任务状态、实测功率与电压、空闲卡数、在线延迟（无未来信息、无电网雅可比探针、无违规作弊提示）</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+            <div class="font-bold">2. 任意大脑插件自由接入</div>
+            <div class="text-[var(--muted-foreground)] mt-1">可无缝插拔自回归序列 RL Agent、事件触发 LLM Agent（GRPO）、SafeRL 或启发式规则，共用同一套物理赛场</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+            <div class="font-bold">3. 下发有序指令并从真实后果学习</div>
+            <div class="text-[var(--muted-foreground)] mt-1">输出有序 <span class="font-mono">list[TaskCommand]</span>（大脑自己决定先停谁、再启谁）；若下达不合规命令，从电网欠压/延迟恶化等真实物理后果中学习</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector 5 <-> 4 -->
+      <div class="flex items-center justify-center gap-8 text-xs font-mono py-0.5">
+        <span class="text-[var(--chart-2)] font-semibold">↑ observe()：纯物理只读观测（无违规作弊回执）</span>
+        <span class="text-[var(--primary)] font-semibold">↓ step(list[TaskCommand])：每 30s 下发有序指令列表</span>
+      </div>
+
+      <!-- LAYER 4: Dumb Pure-Physical Coordinator -->
+      <div class="bg-[var(--card)] border-2 border-[var(--chart-1)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--chart-1)] text-[var(--primary-foreground)]">第 4 层</span>
+            <h2 class="text-sm sm:text-base font-bold">纯物理傻瓜总控层（<span class="font-mono">UnifiedSimEnv</span>）</h2>
+          </div>
+          <span class="text-xs font-mono text-[var(--chart-1)] font-semibold">唯一全局时钟 ｜ 唯一持有 SharedPool（128 卡物理锁）</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1">
+            <div class="font-bold text-[var(--chart-1)]">① 严格按来单顺序傻跑</div>
+            <div class="text-[var(--muted-foreground)]">彻底<span class="text-[var(--foreground)] font-medium">不做自动排序、不做自动抢卡</span>，按大脑发来的列表从第 1 条到最后 1 条老老实实逐条执行</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1">
+            <div class="font-bold text-[var(--warning)]">② 静默物理校验（不给作弊反馈）</div>
+            <div class="text-[var(--muted-foreground)]">逐条核对类型、驻留 <span class="font-mono">last_command_s ≥ 60s</span>、当前空卡是否足够；不满足则<span class="text-[var(--warning)] font-semibold">静默跳过</span>，任务保持原状</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">③ 统一划卡与按 kind 路由</div>
+            <div class="text-[var(--muted-foreground)]">仅本层操作 <span class="font-mono">SharedPool</span>：训练整机划卡、推理单机 Best-Fit；0s 暂停即时还卡可供同拍后续指令申请</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1">
+            <div class="font-bold text-[var(--success)]">④ 两阶段栏栅同步回收</div>
+            <div class="text-[var(--muted-foreground)]">等 3 引擎全部走完 30s 后，在 <span class="font-mono">t+30</span> 一次性把 3 份 <span class="font-mono">released_owners</span> 统一还回 <span class="font-mono">SharedPool</span>，零竞态！</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector 4 -> 3 -->
+      <div class="grid grid-cols-3 gap-3 text-center text-xs font-mono py-0.5">
+        <div class="text-[var(--chart-1)] font-semibold">↓ kind == "online"（划好单机卡）</div>
+        <div class="text-[var(--chart-2)] font-semibold">↓ kind == "offline"（划好单机卡）</div>
+        <div class="text-[var(--chart-3)] font-semibold">↓ kind == "training"（划好 4 卡整机）</div>
+      </div>
+
+      <!-- LAYER 3: Three Completely Isolated Engines -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">第 3 层</span>
+            <h2 class="text-sm sm:text-base font-bold">三套完全隔离的物理子引擎（互不通信、不持有 <span class="font-mono">SharedPool</span>）</h2>
+          </div>
+          <span class="text-xs font-mono text-[var(--muted-foreground)]">任意调用顺序，结果 100% 比特级一致</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <!-- Engine 1: Online -->
+          <div class="rounded-lg border border-[var(--chart-1)] bg-[var(--background)] p-3 space-y-1.5 flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="font-bold text-sm text-[var(--chart-1)]">子引擎 1：OnlineEngine</div>
+              <div class="text-[var(--muted-foreground)]">• 3 个常驻模型：8B(1卡) / 32B(2卡) / 70B(4卡)</div>
+              <div class="text-[var(--muted-foreground)]">• 2,730 万条 Azure 请求级 Prefill/Decode 排队与 TTFT</div>
+              <div class="text-[var(--muted-foreground)]">• 合法动作：<span class="font-mono text-[var(--foreground)]">scale_replicas / set_batch</span>（其余静默忽略）</div>
+              <div class="text-[var(--muted-foreground)]">• 过渡物理：冷启动 15/30/60s、热启动 5s（150 W/卡）</div>
+            </div>
+            <div class="pt-2 mt-2 border-t border-[var(--border)] font-mono text-[var(--chart-1)]">
+              交账 → 纯 GPU 焦耳 + 占卡秒 + released
+            </div>
+          </div>
+
+          <!-- Engine 2: Offline -->
+          <div class="rounded-lg border border-[var(--chart-2)] bg-[var(--background)] p-3 space-y-1.5 flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="font-bold text-sm text-[var(--chart-2)]">子引擎 2：OfflineEngine</div>
+              <div class="text-[var(--muted-foreground)]">• 单机 1/2/4 卡弹性离线推理作业（按 Token 算进度）</div>
+              <div class="text-[var(--muted-foreground)]">• 实测 GPQA 多批吞吐与线性插值 GPU 功率曲线</div>
+              <div class="text-[var(--muted-foreground)]">• 合法动作：<span class="font-mono text-[var(--foreground)]">start / pause / set_batch</span>（8/32/64/128）</div>
+              <div class="text-[var(--muted-foreground)]">• 过渡物理：暂停 0s、切 Batch / 恢复 2s（75 W/卡）</div>
+            </div>
+            <div class="pt-2 mt-2 border-t border-[var(--border)] font-mono text-[var(--chart-2)]">
+              交账 → 纯 GPU 焦耳 + 占卡秒 + released
+            </div>
+          </div>
+
+          <!-- Engine 3: Training -->
+          <div class="rounded-lg border border-[var(--chart-3)] bg-[var(--background)] p-3 space-y-1.5 flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="font-bold text-sm text-[var(--chart-3)]">子引擎 3：TrainingEngine</div>
+              <div class="text-[var(--muted-foreground)]">• 2/4/8/16 台 4 卡整机 Gang 训练（按秒算进度）</div>
+              <div class="text-[var(--muted-foreground)]">• 实测 NLR 0.2s 整机(CPU+GPU)功耗录像带前缀和积分</div>
+              <div class="text-[var(--muted-foreground)]">• 合法动作：<span class="font-mono text-[var(--foreground)]">start / pause</span>（其余静默忽略）</div>
+              <div class="text-[var(--muted-foreground)]">• 过渡物理：存盘 saving 60s / 读盘 resuming 60s（600 W/机）</div>
+            </div>
+            <div class="pt-2 mt-2 border-t border-[var(--border)] font-mono text-[var(--chart-3)]">
+              交账 → 整机(CPU+GPU)焦耳 + 占机秒 + released
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector 3 -> 2 -->
+      <div class="text-center text-xs font-mono text-[var(--muted-foreground)] py-0.5">
+        ↓ 3 份标准化 <span class="text-[var(--foreground)] font-semibold">EnergyBill</span>（严格区分「整机口径」与「纯 GPU 口径」，绝不重复计费）
+      </div>
+
+      <!-- LAYER 2: Unified Power Meter + OpenDSS -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">第 2 层</span>
+            <h2 class="text-sm sm:text-base font-bold">统一电表与配电网物理层（<span class="font-mono">UnifiedPowerMeter</span> + <span class="font-mono">OpenDSSGrid</span>）</h2>
+          </div>
+          <span class="text-xs font-mono text-[var(--muted-foreground)]">电能焦耳 → 机房唯一总功率 P_pod → 三相交流电压 V_min / V_max</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+            <div class="font-bold">UnifiedPowerMeter（6 项互斥能量账本）</div>
+            <div class="text-[var(--muted-foreground)]">• 训练节点：计入整机测量/过渡电 + 辅助 100 W/机（不加主机与空卡底噪）</div>
+            <div class="text-[var(--muted-foreground)]">• 非训练节点：计入在线+离线 GPU 焦耳 + 主机底噪 200 W/机 + 剩余空卡 50 W/卡</div>
+            <div class="text-[var(--foreground)] font-mono pt-1">32 台机总 IT 焦耳 ÷ 30s × PUE(1.2) → 单 Pod 有功 P_pod &amp; 无功 Q_pod</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+            <div class="font-bold">OpenDSSGrid（三相不平衡交流潮流求解器）</div>
+            <div class="text-[var(--muted-foreground)]">• 聚合模式（M=6 / 16）注入 IEEE 34(母线830) 或 IEEE 13(母线671) + EIA 背景负荷</div>
+            <div class="text-[var(--muted-foreground)]">• 支持自动延迟 OLTC 调压器（auto）与固定分接头（fixed）及单 Pod DR 限电审计</div>
+            <div class="text-[var(--foreground)] font-mono pt-1">求解输出 → V_min / V_max / 越限积分 U,O（黑盒电网，不外泄雅可比灵敏度）</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER 1: Immutable Data Layer -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded font-bold bg-[var(--secondary)] text-[var(--secondary-foreground)]">第 1 层</span>
+            <span class="font-bold text-sm">不可变只读数据与实测档案层（SHA-256 冻结校验）</span>
+          </div>
+          <div class="flex flex-wrap gap-2 font-mono text-[var(--muted-foreground)]">
+            <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">Azure 27.3M 请求</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">ML.ENERGY 12 档波形</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">GPQA 离线波形</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">Kestrel + NLR 0.2s</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">IEEE 13/34 + EIA 负荷</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Compact 30-Second Tick Synchronization Strip -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+      <div class="text-sm font-bold">单拍 30 秒（<span class="font-mono">t_k → t_k + 30s</span>）纯物理两阶段栏栅同步时序</div>
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+          <div class="font-mono font-bold text-[var(--primary)]">Step A · 步初 t_k</div>
+          <div class="text-[var(--muted-foreground)] mt-1">大脑插件读物理 <span class="font-mono">obs</span>，输出有序 <span class="font-mono">list[TaskCommand]</span></div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+          <div class="font-mono font-bold text-[var(--chart-1)]">Step B · 步初 t_k</div>
+          <div class="text-[var(--muted-foreground)] mt-1">总控严格按列表顺序逐条划卡派发；不合规即静默跳过，保持原状</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+          <div class="font-mono font-bold text-[var(--chart-2)]">Step C · 步中 30s</div>
+          <div class="text-[var(--muted-foreground)] mt-1">3 引擎各自闭门事件推进、<strong>绝不碰卡池</strong>，生成 3 份 <span class="font-mono">EnergyBill</span></div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+          <div class="font-mono font-bold text-[var(--success)]">Step D · 栏栅 t_k+30</div>
+          <div class="text-[var(--muted-foreground)] mt-1">总控统一把 3 份 <span class="font-mono">released_owners</span> 还回 <span class="font-mono">SharedPool</span>，硬校验零撞卡</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+          <div class="font-mono font-bold text-[var(--warning)]">Step E · 步末 t_k+30</div>
+          <div class="text-[var(--muted-foreground)] mt-1">电表合账算 <span class="font-mono">P_pod</span> → OpenDSS 算新电压，供下一拍物理观测</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
